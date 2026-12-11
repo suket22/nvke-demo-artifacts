@@ -2,6 +2,7 @@
 
 Customer-owned build definitions for an NVKE and NICo Karpenter proof of concept.
 The source commits and tool versions are recorded in [sources.json](sources.json).
+Published digest references and the build run are recorded in [published.json](published.json).
 These are ordinary POC artifacts; the component workflow does not produce an NVKR release.
 
 The component workflow builds only `linux/amd64`:
