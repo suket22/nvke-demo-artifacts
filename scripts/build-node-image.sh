@@ -76,7 +76,7 @@ fi
 runner="${nvkr_checkout}/.nvkr/bootstrap/${attempt}/nvkr"
 catalog="${nvkr_checkout}/.nvkr/inputs/${attempt}/inputs/catalogs/node-images"
 source_pins='{}'
-for source in nvke-os nvke-kubeadm-distro-source nvke-spire-agent-source nvidia-workload-identity ovn-kubernetes-diagnostic; do
+for source in nvke-os nvke-cni-calico-source nvke-kubeadm-distro-source nvke-doca-ovs-source nvke-spire-agent-source nvidia-workload-identity ovn-kubernetes-diagnostic; do
   pin="$("${runner}" catalog inspect --catalog "${catalog}" --source "${source}" --format json)"
   source_pins="$(jq -cen --argjson pins "${source_pins}" --arg source "${source}" --argjson pin "${pin}" \
     '$pins + {($source): $pin}')"
