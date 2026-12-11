@@ -83,20 +83,44 @@ bash scripts/build-node-image.sh demo-20261211 1
 ```
 
 The script retains the Ubuntu 26.04 non-FDE QCOW2, its checksum, and a build
-record under `.artifacts/node-image/demo-20261211/`. The disk and package source
+record under `artifacts/node-image/demo-20261211/`. The disk and package source
 pins come from NVKR's frozen catalog and can differ from the controller fork.
 
-Upload the QCOW2 and matching `.build.json` record to a GitHub Release in this
-repository. Then publish those assets to GHCR using their expected checksum:
+GitHub Release assets must each stay under 2 GiB. NVKR has recorded a
+[6.28 GiB FDE QCOW2](https://github.com/dsx-ai-factory/nvkr/blob/2015d6a37b031d5d77f9f9e605c374e2ff14f6dd/inputs/definitions/diagnostics/fde.md#L71);
+the size of this non-FDE build will depend on its contents. Split the completed
+disk on the Linux build host, then upload the parts and matching build record:
 
 ```sh
+NODE_IMAGE_TAG=v0.1.0-poc.20261211-node
+NODE_IMAGE_DIR=artifacts/node-image/demo-20261211
+NODE_IMAGE=nvke-node-image-amd64.qcow2
+(
+  cd "$NODE_IMAGE_DIR"
+  split -b 1900M -d -a 3 "$NODE_IMAGE" "$NODE_IMAGE.part-"
+)
+gh release create "$NODE_IMAGE_TAG" --repo suket22/nvke-demo-artifacts \
+  --title "Local POC node image $NODE_IMAGE_TAG" \
+  --notes 'Locally NVKR-built POC disk and build record; not an official NVKR release or signed artifact.'
+gh release upload "$NODE_IMAGE_TAG" --repo suket22/nvke-demo-artifacts \
+  "$NODE_IMAGE_DIR/$NODE_IMAGE".part-* \
+  "$NODE_IMAGE_DIR/$NODE_IMAGE.build.json"
+EXPECTED_SHA256=$(awk '{print $1}' "$NODE_IMAGE_DIR/$NODE_IMAGE.sha256")
 gh workflow run publish-node-image.yaml --repo suket22/nvke-demo-artifacts \
-  -f release_tag=NODE_IMAGE_TAG \
-  -f filename=nvke-node-image-amd64.qcow2 \
-  -f sha256=EXPECTED_SHA256
+  -f release_tag="$NODE_IMAGE_TAG" \
+  -f filename="$NODE_IMAGE" \
+  -f sha256="$EXPECTED_SHA256"
 ```
 
-This workflow verifies the checksum and build record, then publishes
+Use a new tag and build output directory for each image. The checksum is for
+the complete QCOW2. The workflow reassembles contiguous parts in numeric order
+and verifies that checksum and the build record before publishing. An unchunked
+QCOW2 asset with the same base filename is also supported if it fits the release
+asset limit.
+
+This workflow publishes
 `ghcr.io/suket22/nvke-demo/node-image:NODE_IMAGE_TAG` as a downloadable disk
-artifact. It does not build the disk on the GitHub-hosted runner. The component
+artifact and records its resolved immutable `@sha256:...` OCI reference in the
+run summary. Use that immutable reference with `oras pull` when retrieving the
+disk. It does not build the disk on the GitHub-hosted runner. The component
 publication workflow runs independently of this optional node-image path.

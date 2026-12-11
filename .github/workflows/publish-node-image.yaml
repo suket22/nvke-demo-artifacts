@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       filename:
-        description: qcow2 release asset filename
+        description: Base qcow2 filename (direct asset or numbered .part-000, .part-001 assets)
         required: true
         type: string
       sha256:
@@ -41,6 +41,7 @@ jobs:
           version: 1.3.3
 
       - name: Verify release asset and publish node image
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}

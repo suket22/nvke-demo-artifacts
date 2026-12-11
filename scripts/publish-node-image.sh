@@ -28,7 +28,31 @@ export DOCKER_CONFIG=$workspace/docker-config
 mkdir -m 700 "$DOCKER_CONFIG"
 
 gh release download "$release_tag" --repo "$GITHUB_REPOSITORY" \
-  --pattern "$filename" --pattern "$metadata_filename" --dir "$workspace"
+  --pattern "$filename*" --dir "$workspace"
+
+# Release assets must each stay under 2 GiB. Accept a direct disk or the
+# zero-padded parts produced by `split -b 1900M -d -a 3` on the build host.
+python3 - "$workspace" "$filename" <<'PY'
+from pathlib import Path
+import shutil
+import sys
+
+directory, filename = sys.argv[1:]
+directory = Path(directory)
+disk = directory / filename
+if not disk.is_file():
+    parts = sorted(directory.glob(f"{filename}.part-*"))
+    if not parts:
+        raise SystemExit("Release contains neither the qcow2 nor its numbered parts")
+    for index, part in enumerate(parts):
+        if part.name != f"{filename}.part-{index:03d}":
+            raise SystemExit("Expected contiguous, zero-padded parts starting at part-000")
+    with disk.open("wb") as target:
+        for part in parts:
+            with part.open("rb") as source:
+                shutil.copyfileobj(source, target, length=1024 * 1024)
+            part.unlink()  # Reclaim each downloaded part as the disk is assembled.
+PY
 
 actual_sha256=$(shasum -a 256 "$workspace/$filename" | awk '{print $1}')
 if [[ $actual_sha256 != "$expected_sha256" ]]; then
@@ -95,12 +119,23 @@ oras push "$image:$release_tag" \
   "$filename.sha256:text/plain" \
   "$metadata_filename:application/json"
 
+digest=$(oras resolve "$image:$release_tag")
+[[ $digest =~ ^sha256:[a-f0-9]{64}$ ]] || { echo 'Registry returned an invalid OCI digest' >&2; exit 1; }
+immutable_reference=$image@$digest
 echo "Published $image:$release_tag (qcow2 SHA256: $expected_sha256)"
+echo "Immutable OCI reference: $immutable_reference"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  {
+    printf 'manifest_digest=%s\n' "$digest"
+    printf 'image_reference=%s\n' "$immutable_reference"
+  } >> "$GITHUB_OUTPUT"
+fi
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
   {
     echo '### Local POC node image'
     echo
     echo "Reference: \`$image:$release_tag\`"
+    echo "Immutable OCI reference: \`$immutable_reference\`"
     echo "qcow2 SHA256: \`$expected_sha256\`"
     echo
     echo 'The OCI artifact includes the qcow2, checksum and operator-supplied build record. It is not an official NVKR release or signed artifact.'
