@@ -1,0 +1,11 @@
+.work/
+.artifacts/
+artifacts/
+.nvkr/
+*.qcow2
+*.iso
+*.oci.tar
+*.log
+.DS_Store
+
+.artifacts/

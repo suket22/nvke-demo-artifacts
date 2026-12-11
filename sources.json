@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "nvke": {
+    "repository": "https://github.com/suket22/nvke.git",
+    "commit": "4779085246845e64073536aef4b9a357cb971a69"
+  },
+  "provider": {
+    "repository": "https://github.com/suket22/karpenter-provider-nico.git",
+    "commit": "5a21593464c14da019311d4e8e84df576a57422b",
+    "karpenterVersion": "v1.13.0"
+  },
+  "nvkr": {
+    "repository": "https://github.com/dsx-ai-factory/nvkr.git",
+    "commit": "2015d6a37b031d5d77f9f9e605c374e2ff14f6dd"
+  },
+  "toolchains": {
+    "goNVKE": "1.27.4",
+    "goProvider": "1.26.5",
+    "helm": "v4.2.4",
+    "oras": "1.3.3"
+  },
+  "publication": {
+    "packageRoot": "ghcr.io/suket22/nvke-demo",
+    "version": "v0.1.0-poc.20261211",
+    "platform": "linux/amd64"
+  }
+}

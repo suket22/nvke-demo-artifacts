@@ -1,0 +1,224 @@
+name: Publish demo components
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-demo-components
+  cancel-in-progress: false
+
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      nvke_repository: ${{ steps.lock.outputs.nvke_repository }}
+      nvke_commit: ${{ steps.lock.outputs.nvke_commit }}
+      provider_repository: ${{ steps.lock.outputs.provider_repository }}
+      provider_commit: ${{ steps.lock.outputs.provider_commit }}
+      package_root: ${{ steps.lock.outputs.package_root }}
+      version: ${{ steps.lock.outputs.version }}
+      go_version: ${{ steps.lock.outputs.go_version }}
+      helm_version: ${{ steps.lock.outputs.helm_version }}
+      oras_version: ${{ steps.lock.outputs.oras_version }}
+    steps:
+      - name: Checkout artifact definitions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read immutable source lock
+        id: lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+
+          with open("sources.json", encoding="utf-8") as source:
+              lock = json.load(source)
+          assert lock["schemaVersion"] == 1
+          outputs = {}
+          for name in ("nvke", "provider"):
+              item = lock[name]
+              assert re.fullmatch(r"[a-f0-9]{40}", item["commit"])
+              match = re.fullmatch(r"https://github.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\.git", item["repository"])
+              assert match, "sources must be public GitHub repository URLs"
+              outputs[f"{name}_repository"] = match[1]
+              outputs[f"{name}_commit"] = item["commit"]
+          publication = lock["publication"]
+          assert publication["packageRoot"] == "ghcr.io/suket22/nvke-demo"
+          assert publication["platform"] == "linux/amd64"
+          assert re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-poc\.[A-Za-z0-9.-]+", publication["version"])
+          outputs.update(package_root=publication["packageRoot"], version=publication["version"])
+          outputs.update(go_version=lock["toolchains"]["goNVKE"], helm_version=lock["toolchains"]["helm"], oras_version=lock["toolchains"]["oras"])
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for name, value in outputs.items():
+                  assert "\n" not in value and "\r" not in value
+                  print(f"{name}={value}", file=output)
+          PY
+
+  images:
+    needs: lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: controller
+            repository: ${{ needs.lock.outputs.nvke_repository }}
+            commit: ${{ needs.lock.outputs.nvke_commit }}
+            dockerfile: controller/Dockerfile
+          - image: karpenter-provider-nico
+            repository: ${{ needs.lock.outputs.provider_repository }}
+            commit: ${{ needs.lock.outputs.provider_commit }}
+            dockerfile: Dockerfile
+    steps:
+      - name: Checkout pinned source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.commit }}
+          path: source
+          persist-credentials: false
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish image
+        env:
+          PACKAGE_ROOT: ${{ needs.lock.outputs.package_root }}
+          VERSION: ${{ needs.lock.outputs.version }}
+          SOURCE_COMMIT: ${{ matrix.commit }}
+          IMAGE: ${{ matrix.image }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_COMMIT"
+          mkdir -p dist
+          args=()
+          if [[ "$IMAGE" == controller ]]; then
+            args+=(--build-arg "BUILD_VERSION=$VERSION" --build-arg "GIT_VERSION=$SOURCE_COMMIT")
+          fi
+          docker buildx build --platform linux/amd64 --push "${args[@]}" \
+            --file "source/$DOCKERFILE" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$SOURCE_COMMIT" \
+            --tag "$PACKAGE_ROOT/$IMAGE:$VERSION" \
+            --metadata-file dist/build.json source
+          digest=$(python3 -c 'import json; print(json.load(open("dist/build.json"))["containerimage.digest"])')
+          printf '%s\n' "$PACKAGE_ROOT/$IMAGE@$digest" | tee dist/reference.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve image digest metadata
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.image }}
+          path: dist/
+          if-no-files-found: warn
+
+  chart-cli:
+    needs: lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PACKAGE_ROOT: ${{ needs.lock.outputs.package_root }}
+      VERSION: ${{ needs.lock.outputs.version }}
+      NVKE_COMMIT: ${{ needs.lock.outputs.nvke_commit }}
+    steps:
+      - name: Checkout artifact definitions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checkout pinned NVKE fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.lock.outputs.nvke_repository }}
+          ref: ${{ needs.lock.outputs.nvke_commit }}
+          path: source/nvke
+          persist-credentials: false
+      - name: Verify source commit
+        run: test "$(git -C source/nvke rev-parse HEAD)" = "$NVKE_COMMIT"
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ needs.lock.outputs.go_version }}
+          cache: false
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ needs.lock.outputs.helm_version }}
+      - name: Set up ORAS
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: ${{ needs.lock.outputs.oras_version }}
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package and publish controller chart
+        run: |
+          set -euo pipefail
+          mkdir -p dist/chart
+          cp -R source/nvke/controller/deploy/charts/controller dist/chart/nvke-controller
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("dist/chart/nvke-controller/values.yaml")
+          old = "  repository: ghcr.io/dsx-ai-factory/nvke/nvke-controller\n"
+          new = f"  repository: {os.environ['PACKAGE_ROOT']}/controller\n"
+          text = path.read_text(encoding="utf-8")
+          assert text.count(old) == 1
+          path.write_text(text.replace(old, new), encoding="utf-8")
+          PY
+          helm lint dist/chart/nvke-controller
+          helm package dist/chart/nvke-controller --version "${VERSION#v}" \
+            --app-version "$VERSION" --destination dist
+          helm push "dist/nvke-controller-${VERSION#v}.tgz" "oci://$PACKAGE_ROOT/charts"
+          oras resolve "$PACKAGE_ROOT/charts/nvke-controller:${VERSION#v}" > dist/chart-digest.txt
+      - name: Build and publish nvkectl
+        env:
+          GOTOOLCHAIN: go${{ needs.lock.outputs.go_version }}
+        run: |
+          set -euo pipefail
+          make -C source/nvke/cli build NVKECTL_VERSION="$VERSION" NVKECTL_COMMIT="$NVKE_COMMIT"
+          cp source/nvke/cli/bin/nvkectl dist/nvkectl-linux-amd64
+          cp sources.json dist/sources.json
+          cd dist
+          sha256sum nvkectl-linux-amd64 > nvkectl-linux-amd64.sha256
+          oras push "$PACKAGE_ROOT/nvkectl:$VERSION-linux-amd64" \
+            --artifact-type application/vnd.nvidia.nvke.cli.v1 \
+            --artifact-platform linux/amd64 \
+            --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --annotation "org.opencontainers.image.revision=$NVKE_COMMIT" \
+            nvkectl-linux-amd64:application/octet-stream \
+            nvkectl-linux-amd64.sha256:text/plain sources.json:application/json
+          oras resolve "$PACKAGE_ROOT/nvkectl:$VERSION-linux-amd64" > cli-digest.txt
+          {
+            echo "Chart: $PACKAGE_ROOT/charts/nvke-controller@$(cat chart-digest.txt)"
+            echo "CLI: $PACKAGE_ROOT/nvkectl@$(cat cli-digest.txt)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve chart, CLI and digest records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chart-cli
+          path: dist/
+          if-no-files-found: warn
