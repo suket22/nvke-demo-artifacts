@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "nvke": {
     "repository": "https://github.com/suket22/nvke.git",
-    "commit": "4779085246845e64073536aef4b9a357cb971a69"
+    "commit": "4eef4e71fcee9519beefb406d836d9cded9cc8a4"
   },
   "provider": {
     "repository": "https://github.com/suket22/karpenter-provider-nico.git",
@@ -21,7 +21,7 @@
   },
   "publication": {
     "packageRoot": "ghcr.io/suket22/nvke-demo",
-    "version": "v0.1.0-poc.20261213",
+    "version": "v0.1.0-poc.20261214",
     "platform": "linux/amd64"
   }
 }
