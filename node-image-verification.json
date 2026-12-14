@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "artifact": {
+    "filename": "nvke-node-image-amd64.qcow2",
+    "sha256": "67006e99b219bc754511bedea6f888af9cae810c8341452cdb6a04d28ecde214",
+    "platform": "linux/amd64"
+  },
+  "release": "https://github.com/suket22/nvke-demo-artifacts/releases/tag/v0.1.0-poc.20261213-node",
+  "nvkr": {
+    "repository": "https://github.com/dsx-ai-factory/nvkr.git",
+    "commit": "2015d6a37b031d5d77f9f9e605c374e2ff14f6dd"
+  },
+  "preparation": {
+    "kind": "sanitized-derivative",
+    "sourceSHA256": "01487b14777d88f9ab4a9e6a6c795de8181926d47eebe18720ebb5397e052409",
+    "operations": {
+      "virtSysprep": [
+        "ssh-hostkeys",
+        "ssh-userdir",
+        "logfiles",
+        "bash-history",
+        "machine-id",
+        "dhcp-client-state",
+        "utmp",
+        "customize"
+      ],
+      "deletePaths": [
+        "/var/log/installer",
+        "/var/lib/cloud",
+        "/var/log/journal",
+        "/var/lib/systemd/random-seed",
+        "/etc/ssl/private/ssl-cert-snakeoil.key",
+        "/etc/ssl/certs/ssl-cert-snakeoil.pem"
+      ],
+      "truncatePaths": [
+        "/etc/machine-id"
+      ],
+      "virtSparsify": [
+        "--compress",
+        "--format",
+        "qcow2",
+        "--convert",
+        "qcow2"
+      ]
+    },
+    "toolVersions": {
+      "virt-sysprep": "virt-sysprep 1.52.0",
+      "virt-sparsify": "virt-sparsify 1.52.0"
+    }
+  },
+  "verification": {
+    "offlineAudit": {
+      "method": "read-only guestfs inspection of generated identity, credential and build-state locations",
+      "status": "passed",
+      "findings": []
+    },
+    "bootSmoke": {
+      "method": "pinned NVKE source-owned QEMU/KVM boot smoke",
+      "status": "passed",
+      "nvkeCommit": "643e5eb773a5d9834564089461403e1c16f37b64",
+      "toolchainImage": "sha256:4f31629a43cd33f898e1f3e6507efaef76c442f30f533d798b2e889a26f9f148",
+      "diskChecksumUnchanged": true,
+      "checks": [
+        "cloud-init completion",
+        "image contract and installed services",
+        "root-filesystem expansion",
+        "conntrack configuration"
+      ]
+    },
+    "nvkeClusterIntegration": "pending",
+    "anonymousPull": {
+      "status": "passed",
+      "ociManifestsAndLayersVerified": true,
+      "completeDiskChecksumVerified": true
+    }
+  },
+  "reference": "ghcr.io/suket22/nvke-demo/node-image@sha256:b037b7459ee44447ecbc18881b269c2e3a132f8d4c6c90e57634fe2d990664a8",
+  "publicationRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49343864648"
+}

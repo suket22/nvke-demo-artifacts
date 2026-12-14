@@ -2,7 +2,8 @@
 
 Customer-owned build definitions for an NVKE and NICo Karpenter proof of concept.
 The source commits and tool versions are recorded in [sources.json](sources.json).
-Published digest references and the build run are recorded in [published.json](published.json).
+Published digest references and build runs are recorded in [published.json](published.json).
+The [node image verification record](node-image-verification.json) records its offline audit and QEMU/KVM boot checks.
 These are ordinary POC artifacts; the component workflow does not produce an NVKR release.
 
 The component workflow builds only `linux/amd64`:
@@ -13,6 +14,7 @@ The component workflow builds only `linux/amd64`:
 | NICo Karpenter provider image | `ghcr.io/suket22/nvke-demo/karpenter-provider-nico` | Provider at the locked commit |
 | NVKE controller Helm chart | `ghcr.io/suket22/nvke-demo/charts/nvke-controller` | Chart from the same NVKE commit |
 | nvkectl executable and checksum | `ghcr.io/suket22/nvke-demo/nvkectl` | CLI from the same NVKE commit |
+| Prepared node QCOW2, checksum and build record | `ghcr.io/suket22/nvke-demo/node-image` | Pinned NVKR recipes plus explicit image preparation |
 
 The workflow publishes no profiles image. The NVKE controller image contains an
 empty `/profiles` directory. Node provisioning also needs suitable public or

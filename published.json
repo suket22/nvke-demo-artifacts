@@ -8,11 +8,14 @@
     "controller": "ghcr.io/suket22/nvke-demo/controller@sha256:6e11eae675e9956a72b4e87e35ce65c9afdcd2228c0b609b5b7a00276498c3a4",
     "karpenter-provider-nico": "ghcr.io/suket22/nvke-demo/karpenter-provider-nico@sha256:bf5f697316ca6c04eeec7bd8a2f01230fed04cd7bdb47c4a7a666de5e8fe3b27",
     "charts/nvke-controller": "ghcr.io/suket22/nvke-demo/charts/nvke-controller@sha256:89029e9491face1516e12db4529a5e096e2c544a0b8b0e15a6b9838d47f2a6d0",
-    "nvkectl": "ghcr.io/suket22/nvke-demo/nvkectl@sha256:e9c491289711ae29545aff15fe595f99cf3d9df1665b6cb4d51bd641806e338e"
+    "nvkectl": "ghcr.io/suket22/nvke-demo/nvkectl@sha256:e9c491289711ae29545aff15fe595f99cf3d9df1665b6cb4d51bd641806e338e",
+    "node-image": "ghcr.io/suket22/nvke-demo/node-image@sha256:b037b7459ee44447ecbc18881b269c2e3a132f8d4c6c90e57634fe2d990664a8"
   },
   "verification": {
     "anonymousManifestRead": true,
     "providerPreparationHook": "unit-tests-and-isolated-container-SIM-bootstrap-passed",
-    "clusterIntegration": "pending"
-  }
+    "clusterIntegration": "pending",
+    "nodeImageAnonymousPayloadPull": true
+  },
+  "nodeImageBuildRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49343864648"
 }
