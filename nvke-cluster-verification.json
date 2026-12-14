@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-14",
+  "scope": "NVKE fork with NICo-SIM QEMU/KVM CPU workers",
+  "status": "passed",
+  "sources": {
+    "nvke": {
+      "repository": "https://github.com/suket22/nvke.git",
+      "commit": "4eef4e71fcee9519beefb406d836d9cded9cc8a4"
+    },
+    "provider": {
+      "repository": "https://github.com/suket22/karpenter-provider-nico.git",
+      "commit": "9b69610499c828a213d3b93abc6b544a8cc6b6ea",
+      "karpenterVersion": "v1.13.0"
+    }
+  },
+  "environment": {
+    "controlPlaneVMs": 1,
+    "nvkeWorkerPools": 0,
+    "kubernetesVersion": "1.35.3",
+    "calicoVersion": "3.30.1",
+    "backend": "NICo-SIM QEMU/KVM"
+  },
+  "bootstrap": {
+    "controlPlane": "NVKE node agent",
+    "workers": "provider cloud-init preparation and direct kubeadm join"
+  },
+  "checks": {
+    "automaticKarpenterCRDsControllerAndDefaultNodePool": "passed",
+    "pendingWorkloadCreatesNodeClaimAndWorkerVM": "passed",
+    "workerReadyAndApplicationRunning": "passed",
+    "workerProviderIDMatchesNodeClaim": "passed",
+    "controlPlanePodDNSAndHTTPToWorkerService": "passed",
+    "controllerAndSimulatorRestartPreserveIdentitiesWithoutDuplicates": "passed",
+    "emptyNodeConsolidationRemovesClaimNodeVMAndInstanceFiles": "passed"
+  },
+  "finalState": {
+    "controlPlaneVMs": 1,
+    "workerVMs": 0,
+    "nodeClaims": 0,
+    "proofWorkloadReplicas": 0
+  },
+  "limitations": [
+    "Simulator POC with CPU workers; physical NICo hardware and GPUs unvalidated",
+    "Production worker identity integration, upgrades and repair unvalidated",
+    "Whole-cluster teardown after successful provisioning not exercised in this trial"
+  ]
+}

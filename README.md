@@ -4,6 +4,9 @@ Customer-owned build definitions for an NVKE and NICo Karpenter proof of concept
 The source commits and tool versions are recorded in [sources.json](sources.json).
 Published digest references and build runs are recorded in [published.json](published.json).
 The [node image verification record](node-image-verification.json) records its offline audit and QEMU/KVM boot checks.
+The [NVKE cluster verification record](nvke-cluster-verification.json) records the
+scoped VM worker lifecycle trial, including automatic installation, networking,
+controller/simulator restart recovery and empty-worker removal.
 These are ordinary POC artifacts; the component workflow does not produce an NVKR release.
 
 The component workflow builds only `linux/amd64`:

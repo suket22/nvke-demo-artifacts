@@ -67,12 +67,13 @@
         "conntrack configuration"
       ]
     },
-    "nvkeClusterIntegration": "pending",
+    "nvkeClusterIntegration": "passed-nvke-fork-nico-sim-poc",
     "anonymousPull": {
       "status": "passed",
       "ociManifestsAndLayersVerified": true,
       "completeDiskChecksumVerified": true
-    }
+    },
+    "nvkeClusterIntegrationRecord": "nvke-cluster-verification.json"
   },
   "reference": "ghcr.io/suket22/nvke-demo/node-image@sha256:b037b7459ee44447ecbc18881b269c2e3a132f8d4c6c90e57634fe2d990664a8",
   "publicationRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49343864648"

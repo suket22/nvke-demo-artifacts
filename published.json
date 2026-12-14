@@ -1,21 +1,22 @@
 {
   "schemaVersion": 1,
-  "buildRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49197944928",
-  "buildDefinitionsCommit": "24a1c17e43b38b4ab301fd7dce883075f8b2afa6",
-  "version": "v0.1.0-poc.20261213",
+  "buildRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49360524886",
+  "buildDefinitionsCommit": "97266cabf417356d5cd217e7ca116b3353f656d8",
+  "version": "v0.1.0-poc.20261214",
   "platform": "linux/amd64",
   "artifacts": {
-    "controller": "ghcr.io/suket22/nvke-demo/controller@sha256:6e11eae675e9956a72b4e87e35ce65c9afdcd2228c0b609b5b7a00276498c3a4",
-    "karpenter-provider-nico": "ghcr.io/suket22/nvke-demo/karpenter-provider-nico@sha256:bf5f697316ca6c04eeec7bd8a2f01230fed04cd7bdb47c4a7a666de5e8fe3b27",
-    "charts/nvke-controller": "ghcr.io/suket22/nvke-demo/charts/nvke-controller@sha256:89029e9491face1516e12db4529a5e096e2c544a0b8b0e15a6b9838d47f2a6d0",
-    "nvkectl": "ghcr.io/suket22/nvke-demo/nvkectl@sha256:e9c491289711ae29545aff15fe595f99cf3d9df1665b6cb4d51bd641806e338e",
+    "controller": "ghcr.io/suket22/nvke-demo/controller@sha256:8342c653d8965159de19586ae298971a6a19afb46052164aee1ef000da9cf2a5",
+    "karpenter-provider-nico": "ghcr.io/suket22/nvke-demo/karpenter-provider-nico@sha256:569f9e855ac2d33f3dc9b9fe9fbb3213ae468a33f1b982cb41664c3e150c0bb8",
+    "charts/nvke-controller": "ghcr.io/suket22/nvke-demo/charts/nvke-controller@sha256:6b828be68e1d5b915ec702ee008fae456daff9c386fa6633dc15d8f81942c777",
+    "nvkectl": "ghcr.io/suket22/nvke-demo/nvkectl@sha256:cdbb519a0bfc5a7e67c648e5c6137d3b2e1adbe4e7e92df9f0502e4a76a4d8d0",
     "node-image": "ghcr.io/suket22/nvke-demo/node-image@sha256:b037b7459ee44447ecbc18881b269c2e3a132f8d4c6c90e57634fe2d990664a8"
   },
   "verification": {
     "anonymousManifestRead": true,
     "providerPreparationHook": "unit-tests-and-isolated-container-SIM-bootstrap-passed",
-    "clusterIntegration": "pending",
-    "nodeImageAnonymousPayloadPull": true
+    "clusterIntegration": "passed-nvke-fork-nico-sim-poc",
+    "nodeImageAnonymousPayloadPull": true,
+    "clusterIntegrationRecord": "nvke-cluster-verification.json"
   },
   "nodeImageBuildRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49343864648"
 }
