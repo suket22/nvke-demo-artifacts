@@ -1,17 +1,18 @@
 {
   "schemaVersion": 1,
-  "buildRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/48833492660",
-  "buildDefinitionsCommit": "26f94c6f7b99a59e81a2aee1ec721a06ce4308d7",
-  "version": "v0.1.0-poc.20261211",
+  "buildRun": "https://github.com/suket22/nvke-demo-artifacts/actions/runs/49197944928",
+  "buildDefinitionsCommit": "24a1c17e43b38b4ab301fd7dce883075f8b2afa6",
+  "version": "v0.1.0-poc.20261213",
   "platform": "linux/amd64",
   "artifacts": {
-    "controller": "ghcr.io/suket22/nvke-demo/controller@sha256:180766d34569d975ef4802450daf884dbb0b6a74897934beee9db691b3443912",
-    "karpenter-provider-nico": "ghcr.io/suket22/nvke-demo/karpenter-provider-nico@sha256:b53a9116eb7d77a13e6e947c530456cb08fe6d253bcab331364779767d0697ae",
-    "charts/nvke-controller": "ghcr.io/suket22/nvke-demo/charts/nvke-controller@sha256:6c944c848596770c139575907adf20c64a7ecb32840e0ee34a452fa92c1d537b",
-    "nvkectl": "ghcr.io/suket22/nvke-demo/nvkectl@sha256:ad89ed52285f86be8a83ffa7c7e32f535534987098c52dd51e477637e8767814"
+    "controller": "ghcr.io/suket22/nvke-demo/controller@sha256:6e11eae675e9956a72b4e87e35ce65c9afdcd2228c0b609b5b7a00276498c3a4",
+    "karpenter-provider-nico": "ghcr.io/suket22/nvke-demo/karpenter-provider-nico@sha256:bf5f697316ca6c04eeec7bd8a2f01230fed04cd7bdb47c4a7a666de5e8fe3b27",
+    "charts/nvke-controller": "ghcr.io/suket22/nvke-demo/charts/nvke-controller@sha256:89029e9491face1516e12db4529a5e096e2c544a0b8b0e15a6b9838d47f2a6d0",
+    "nvkectl": "ghcr.io/suket22/nvke-demo/nvkectl@sha256:e9c491289711ae29545aff15fe595f99cf3d9df1665b6cb4d51bd641806e338e"
   },
   "verification": {
     "anonymousManifestRead": true,
+    "providerPreparationHook": "unit-tests-and-isolated-container-SIM-bootstrap-passed",
     "clusterIntegration": "pending"
   }
 }

@@ -46,7 +46,7 @@ before anonymous consumers pull it.
 Use Docker, Helm 4.2.4, and ORAS 1.3.3. The current locked version is shown below:
 
 ```sh
-VERSION=v0.1.0-poc.20261211
+VERSION=$(jq -r .publication.version sources.json)
 ROOT=ghcr.io/suket22/nvke-demo
 docker pull "$ROOT/controller:$VERSION"
 docker pull "$ROOT/karpenter-provider-nico:$VERSION"
@@ -87,14 +87,31 @@ The script retains the Ubuntu 26.04 non-FDE QCOW2, its checksum, and a build
 record under `artifacts/node-image/demo-20261211/`. The disk and package source
 pins come from NVKR's frozen catalog and can differ from the controller fork.
 
+Prepare a separate publication copy on Linux with `libguestfs-tools` installed
+and disk space for a working copy, sparsification scratch and the output:
+
+```sh
+bash scripts/prepare-node-image.sh \
+  artifacts/node-image/demo-20261211 \
+  artifacts/node-image/demo-20261211-prepared
+```
+
+This verifies the source checksum, uses `virt-sysprep` to remove build SSH keys,
+logs and machine state from a private copy, then uses `virt-sparsify` to clear
+free blocks and compress the result. The original remains untouched. The new
+build record preserves all seven source pins and the original local POC build
+record, adds preparation operations/tool versions and the source checksum, and
+updates the artifact checksum. Audit the prepared disk read-only for remaining
+credentials and build identifiers before uploading it.
+
 GitHub Release assets must each stay under 2 GiB. NVKR has recorded a
 [6.28 GiB FDE QCOW2](https://github.com/dsx-ai-factory/nvkr/blob/2015d6a37b031d5d77f9f9e605c374e2ff14f6dd/inputs/definitions/diagnostics/fde.md#L71);
 the size of this non-FDE build will depend on its contents. Split the completed
 disk on the Linux build host, then upload the parts and matching build record:
 
 ```sh
-NODE_IMAGE_TAG=v0.1.0-poc.20261211-node
-NODE_IMAGE_DIR=artifacts/node-image/demo-20261211
+NODE_IMAGE_TAG=$(jq -r .publication.version sources.json)-node
+NODE_IMAGE_DIR=artifacts/node-image/demo-20261211-prepared
 NODE_IMAGE=nvke-node-image-amd64.qcow2
 (
   cd "$NODE_IMAGE_DIR"
